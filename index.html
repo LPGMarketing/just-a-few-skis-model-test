@@ -75,6 +75,9 @@
   }
   .snd[aria-pressed="true"] { background: var(--sky); border-color: var(--sky); color: #10202f; }
   .snd[aria-pressed="false"] .wave { display: none; }
+  a.dl { text-decoration: none; }
+  a.dl:hover { color: var(--text); border-color: var(--faint); }
+  .card .dl { margin-left: 0; }
   .frame { position: relative; aspect-ratio: 9 / 16; background: #000; border-radius: 10px; overflow: hidden; }
   .frame video { width: 100%; height: 100%; display: block; object-fit: cover; cursor: pointer; }
   .veil {
@@ -183,6 +186,14 @@
   .score tr.grp th { padding-top: 26px; color: var(--text); font: 600 1.25rem/1.1 var(--display); border-bottom-color: var(--faint); }
   .score tr.grp small { font: 400 0.86rem var(--body); color: var(--muted); margin-left: 8px; }
   .score td.n { font-weight: 500; }
+  .dls tbody th .k { display: inline-block; width: 1.3ch; font: 600 1.15rem/1 var(--display); color: var(--sky); }
+  .dls tbody th { color: var(--text); }
+  .get {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px;
+    color: var(--text); text-decoration: none; font-weight: 500; white-space: nowrap;
+  }
+  .get small { color: var(--muted); font-weight: 400; font-size: 0.86rem; }
+  .get:hover { border-color: var(--sky); background: var(--panel); }
   .score tbody th[scope="row"], .score thead th:first-child { position: sticky; left: 0; background: var(--bg); }
 
   .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; }
@@ -203,8 +214,8 @@
     .top { grid-template-columns: minmax(0, 1fr); }
     .stage { grid-template-columns: minmax(0, 1fr); gap: 20px; }
     .wall { gap: 8px; max-width: var(--wallw); }
-    .card figcaption { flex-wrap: wrap; height: auto; min-height: 34px; row-gap: 0; padding-bottom: 4px; }
-    .tm { display: none; }
+    .card figcaption { flex-wrap: wrap; height: auto; min-height: 34px; row-gap: 4px; padding-bottom: 6px; }
+    .tm { flex: 0 0 100%; height: 0; margin: 0; overflow: hidden; }   /* line break: name above, buttons below, same in every card */
     .nm { font-size: 0.9rem; }
     .rail { padding-top: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; }
     .rail .go, .rail .hint { grid-column: 1 / -1; }
@@ -213,7 +224,8 @@
   }
   @media (max-width: 560px) {
     .rail { grid-template-columns: minmax(0, 1fr); }
-    .snd { width: 26px; height: 26px; margin-left: auto; }
+    .snd { width: 28px; height: 28px; }
+    .card figcaption { column-gap: 6px; }
     .ski { width: 14px; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -243,7 +255,7 @@
       </div>
       <fieldset class="opt" id="hl"><legend>Headline on screen</legend></fieldset>
       <fieldset class="opt" id="align"><legend>Line the three up on</legend></fieldset>
-      <p class="hint">Space plays and pauses. The arrow keys step one frame. The speaker above each video picks whose sound you hear.</p>
+      <p class="hint">Space plays and pauses. The arrow keys step one frame. Above each video, the speaker picks whose sound you hear and the arrow downloads that version in full quality.</p>
     </aside>
   </section>
 
@@ -324,6 +336,12 @@
     </div>
   </section>
 
+  <section class="block" aria-labelledby="dl-h">
+    <h2 id="dl-h">Download the videos</h2>
+    <p class="sub">The full-quality masters at 1080 &times; 1920, exactly as they came out of the edit. Nine files, one per model and headline.</p>
+    <div class="scroll"><table class="score dls" id="dls"></table></div>
+  </section>
+
   <section class="block two">
     <div>
       <h2>The same in all nine</h2>
@@ -347,7 +365,7 @@
   </section>
 
   <footer>
-    These are web copies at 1080 &times; 1920 so three can play at once; the full-quality masters stay in the project folder. Jess and Cole are generated characters. The storage unit at the end is a real photo.
+    The players use lighter web copies at 1080 &times; 1920 so three can stream at once; every download is the full-quality master. Jess and Cole are generated characters. The storage unit at the end is a real photo.
   </footer>
 </main>
 <div class="tip" id="tip" role="tooltip"></div>
@@ -402,6 +420,13 @@
     { k: 'snow', n: 'The snow reveal', note: 'Lined up on the music hit on the snow reveal. Seconds before and after it.' },
     { k: 'land', n: 'The logo landing', note: 'Lined up on the logo landing. Seconds before and after it.' },
   ];
+  const FILES = {
+    hw: { slug: 'happy-wan', mb: { A: 35, B: 34, C: 33 } },
+    sd: { slug: 'seedance-2-5', mb: { A: 26, B: 26, C: 26 } },
+    kl: { slug: 'kling-4-0', mb: { A: 28, B: 28, C: 28 } },
+  };
+  const fileOf = (m, h) => 'just-a-few-skis_' + FILES[m.id].slug + '_' + h + '.mp4';
+  const ARROW = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const SPEAKER = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.6 8.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
   const $ = (s, r = document) => r.querySelector(s);
@@ -424,10 +449,10 @@
     card.innerHTML =
       '<figcaption><span class="ski" aria-hidden="true"></span><span class="nm">' + m.name + '</span>' +
       '<span class="tm">0.00 s</span>' +
-      '<button type="button" class="snd" aria-pressed="false" aria-label="Hear the sound from ' + m.name + '" title="Hear the sound from ' + m.name + '">' + SPEAKER + '</button></figcaption>' +
+      '<button type="button" class="snd" aria-pressed="false" aria-label="Hear the sound from ' + m.name + '" title="Hear the sound from ' + m.name + '">' + SPEAKER + '</button><a class="snd dl" href="#">' + ARROW + '</a></figcaption>' +
       '<div class="frame"><video playsinline preload="auto" muted aria-label="' + m.name + ' version"></video><span class="veil">Loading…</span></div>';
     wall.append(card);
-    m.card = card; m.v = $('video', card); m.tm = $('.tm', card); m.snd = $('.snd', card); m.veil = $('.veil', card);
+    m.card = card; m.v = $('video', card); m.tm = $('.tm', card); m.snd = $('.snd', card); m.veil = $('.veil', card); m.dl = $('.dl', card);
     m.snd.addEventListener('click', () => setAudible(audible === m.id ? null : m.id));
     m.v.addEventListener('loadeddata', () => card.classList.remove('loading'));
     m.v.addEventListener('playing', () => card.classList.remove('loading'));
@@ -449,6 +474,9 @@
     stopAll();
     MODELS.forEach(m => {
       m.card.classList.add('loading'); m.card.classList.remove('failed'); m.veil.textContent = 'Loading…';
+      const label = 'Download ' + m.name + ', headline ' + h + ', full quality, ' + FILES[m.id].mb[h] + ' MB';
+      m.dl.href = 'dl/' + fileOf(m, h); m.dl.setAttribute('download', fileOf(m, h));
+      m.dl.setAttribute('aria-label', label); m.dl.title = label;
       m.v.poster = 'p/' + m.id + '_' + h + '.jpg';
       m.v.src = 'v/' + m.id + '_' + h + '.mp4';
       m.v.load();
@@ -687,6 +715,13 @@
   scrub.addEventListener('blur', () => tl.classList.remove('focus'));
   addEventListener('resize', fit);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+
+  const dls = $('#dls');
+  dls.innerHTML = '<thead><tr><th scope="col">Headline</th>' +
+    MODELS.map(m => '<th scope="col"><span class="ski" style="--c:' + m.color + '"></span>' + m.name + '</th>').join('') + '</tr></thead><tbody>' +
+    Object.keys(HEADLINES).map(h => '<tr><th scope="row"><span class="k">' + h + '</span> ' + HEADLINES[h] + '</th>' +
+      MODELS.map(m => '<td><a class="get" href="dl/' + fileOf(m, h) + '" download="' + fileOf(m, h) + '" aria-label="Download ' + m.name + ', headline ' + h + ', ' + FILES[m.id].mb[h] + ' MB">' +
+        ARROW + 'Download <small>' + FILES[m.id].mb[h] + ' MB</small></a></td>').join('') + '</tr>').join('') + '</tbody>';
 
   setAudible('hw');
   layout();
