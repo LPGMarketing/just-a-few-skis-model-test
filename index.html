@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1c1d1f">
+<title>Just a few skis: one cut, three video models</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    /* neutral charcoal surround, like a grading room: no tint to bias the picture */
+    --bg: #1c1d1f;
+    --panel: #242628;
+    --panel-2: #2c2e31;
+    --line: #3a3d41;
+    --text: #eef0f2;
+    --muted: #a6abb1;
+    --faint: #72777d;
+    --sky: #84b9f3;
+    /* one colour per model, taken from the skis in the heap */
+    --hw: #00a888;
+    --sd: #9887ef;
+    --kl: #e76624;
+    /* scenes in screen order: one hue, light to dark */
+    --s1: #b6d5f8;
+    --s2: #84b9f3;
+    --s3: #519ced;
+    --s4: #2370cd;
+    --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+    --body: "Barlow", "Segoe UI", system-ui, sans-serif;
+    --wallw: calc(min(68vh, 700px) * 0.5625 * 3 + 28px);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 400 16px/1.5 var(--body);
+    font-variant-numeric: tabular-nums;
+  }
+  .page { max-width: 1240px; margin: 0 auto; padding: 30px 28px 72px; }
+  h1, h2 { font-family: var(--display); font-weight: 600; margin: 0; letter-spacing: -0.005em; }
+  h1 { font-size: clamp(2.2rem, 4vw, 3.3rem); line-height: 0.98; max-width: 22ch; }
+  .top { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 14px 52px; align-items: end; }
+  h2 { font-size: 1.9rem; line-height: 1.05; }
+  p { margin: 0; }
+  .dek { max-width: 60ch; margin-bottom: 4px; color: var(--muted); }
+  .sub { margin-top: 8px; max-width: 74ch; color: var(--muted); }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+
+  /* ---- player wall + controls ---- */
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, var(--wallw)) minmax(264px, 1fr);
+    gap: 32px;
+    align-items: start;
+    margin-top: 24px;
+  }
+  .wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .card { margin: 0; min-width: 0; }
+  .card figcaption { display: flex; align-items: center; gap: 8px; height: 34px; }
+  .ski { flex: none; width: 22px; height: 6px; border-radius: 6px 2px 2px 6px; background: var(--c); }
+  .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tm { margin-left: auto; color: var(--muted); font-size: 0.88rem; white-space: nowrap; }
+  .snd {
+    flex: none; width: 30px; height: 30px; display: grid; place-items: center;
+    border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .snd[aria-pressed="true"] { background: var(--sky); border-color: var(--sky); color: #10202f; }
+  .snd[aria-pressed="false"] .wave { display: none; }
+  .frame { position: relative; aspect-ratio: 9 / 16; background: #000; border-radius: 10px; overflow: hidden; }
+  .frame video { width: 100%; height: 100%; display: block; object-fit: cover; cursor: pointer; }
+  .veil {
+    position: absolute; left: 8px; bottom: 8px; right: 8px; display: none;
+    padding: 5px 9px; border-radius: 6px; background: rgba(15, 16, 17, 0.82); font-size: 0.82rem; width: fit-content; max-width: calc(100% - 16px);
+  }
+  .card.loading .veil, .card.failed .veil { display: block; }
+
+  .rail { display: grid; gap: 22px; padding-top: 34px; }
+  .play {
+    width: 100%; padding: 14px 18px; border: 0; border-radius: 10px; cursor: pointer;
+    background: var(--sky); color: #10202f; font: 600 1.5rem/1 var(--display); letter-spacing: 0.01em;
+  }
+  .play:hover { background: #9dc8f7; }
+  .clock { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 12px; }
+  .clock .now { font: 600 1.7rem/1 var(--display); }
+  .clock .now small { display: block; min-height: 1.2em; margin-top: 3px; font: 400 0.84rem/1.2 var(--body); color: var(--muted); }
+  .steps { display: flex; gap: 6px; }
+  .steps button {
+    padding: 5px 10px; border: 1px solid var(--line); border-radius: 7px; background: transparent; cursor: pointer; font-size: 0.86rem; color: var(--muted); white-space: nowrap;
+  }
+  .steps button:hover { color: var(--text); border-color: var(--faint); }
+  .opt { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .opt legend { padding: 0; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem; color: var(--muted); }
+  .opt label {
+    position: relative; display: flex; gap: 10px; align-items: baseline;
+    padding: 7px 10px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; line-height: 1.3;
+  }
+  .opt label:hover { background: var(--panel); }
+  .opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .opt label:has(input:checked) { background: var(--panel-2); border-color: var(--line); }
+  .opt label:has(input:focus-visible) { outline: 2px solid var(--sky); outline-offset: 2px; }
+  .opt .k { flex: none; width: 1.1ch; font: 600 1.15rem/1 var(--display); color: var(--sky); }
+  .opt .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--faint); transform: translateY(1px); }
+  .opt label:has(input:checked) .dot { border-color: var(--sky); background: var(--sky); }
+  .hint { color: var(--muted); font-size: 0.86rem; }
+
+  /* ---- timeline ---- */
+  section.block { margin-top: 64px; }
+  .tl-mode { margin-top: 18px; font-size: 0.9rem; color: var(--muted); min-height: 1.4em; }
+  .tl { position: relative; margin-top: 8px; padding-top: 12px; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; }
+  .tl.focus { outline: 2px solid var(--sky); outline-offset: 6px; border-radius: 4px; }
+  .lane { position: relative; height: 80px; margin-bottom: 12px; }
+  .lane-h { position: relative; z-index: 4; display: flex; align-items: center; gap: 8px; height: 20px; width: fit-content; padding-right: 10px; background: var(--bg); font-size: 0.86rem; }
+  .lane-h b { font-weight: 600; }
+  .lane-h span.len { color: var(--muted); }
+  .lane-in {
+    position: absolute; top: 22px; height: 58px;
+    transition: left 0.45s cubic-bezier(0.2, 0.7, 0.2, 1), width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .ev { position: absolute; top: 0; transform: translateX(-50%); font-size: 0.72rem; line-height: 12px; color: var(--muted); white-space: nowrap; }
+  .pin {
+    position: absolute; top: 14px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%;
+    background: var(--text); box-shadow: 0 0 0 2px var(--bg); z-index: 2;
+  }
+  .pin::after { content: ""; position: absolute; inset: -14px -8px -6px; }
+  .scn { position: absolute; left: 0; right: 0; top: 18px; height: 22px; }
+  .seg {
+    position: absolute; top: 0; bottom: 0; border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.74rem; font-weight: 500; white-space: nowrap; color: #0e1c2b;
+  }
+  .seg.s1 { background: var(--s1); }
+  .seg.s2 { background: var(--s2); }
+  .seg.s3 { background: var(--s3); }
+  .seg.s4 { background: var(--s4); color: #fff; }
+  .seg.ph, .sw.ph { background: repeating-linear-gradient(135deg, #5d6166 0 5px, #474a4e 5px 10px); color: var(--text); }
+  .vo { position: absolute; left: 0; right: 0; top: 43px; height: 15px; }
+  .ln {
+    position: absolute; top: 0; bottom: 0; border-radius: 3px; background: #45494e; color: var(--text);
+    display: flex; align-items: center; justify-content: center; font-size: 0.68rem;
+  }
+  .axis { position: relative; height: 26px; border-top: 1px solid var(--line); }
+  .axis i { position: absolute; top: 0; width: 1px; background: var(--line); height: 4px; }
+  .axis i.maj { height: 7px; background: var(--faint); }
+  .axis b { position: absolute; top: 9px; transform: translateX(-50%); font-weight: 400; font-size: 0.74rem; color: var(--muted); white-space: nowrap; }
+  .head {
+    position: absolute; top: 6px; bottom: 26px; width: 2px; margin-left: -1px; z-index: 3; pointer-events: none;
+    background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+  }
+  .head::before {
+    content: ""; position: absolute; top: -7px; left: -5px;
+    border: 6px solid transparent; border-top: 8px solid #fff; border-bottom: 0;
+  }
+  .scrub { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 16px; font-size: 0.86rem; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .sw { width: 22px; height: 12px; border-radius: 3px; }
+  .sw.s1 { background: var(--s1); } .sw.s2 { background: var(--s2); } .sw.s3 { background: var(--s3); } .sw.s4 { background: var(--s4); }
+  .sw.vo-sw { background: #45494e; }
+  .sw.pin-sw { width: 8px; height: 8px; border-radius: 50%; background: var(--text); margin: 0 7px; }
+  .keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 40px; margin-top: 20px; font-size: 0.9rem; color: var(--muted); max-width: 980px; }
+  .keys ol, .keys ul { margin: 6px 0 0; padding-left: 1.3em; }
+  .keys li { margin: 2px 0; }
+  .keys h3 { margin: 0; font: 600 0.9rem var(--body); color: var(--text); }
+  .keys b { color: var(--text); font-weight: 500; }
+
+  /* ---- scorecard ---- */
+  .scroll { overflow-x: auto; margin-top: 18px; }
+  table.score { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 0.95rem; }
+  .score th, .score td { text-align: left; vertical-align: top; padding: 9px 16px 9px 0; border-bottom: 1px solid var(--line); }
+  .score thead th { font-weight: 600; border-bottom-color: var(--faint); white-space: nowrap; }
+  .score thead th .ski { display: inline-block; margin-right: 8px; transform: translateY(-3px); }
+  .score tbody th { font-weight: 400; color: var(--muted); width: 25%; }
+  .score td { width: 25%; }
+  .score tr.grp th { padding-top: 26px; color: var(--text); font: 600 1.25rem/1.1 var(--display); border-bottom-color: var(--faint); }
+  .score tr.grp small { font: 400 0.86rem var(--body); color: var(--muted); margin-left: 8px; }
+  .score td.n { font-weight: 500; }
+  .score tbody th[scope="row"], .score thead th:first-child { position: sticky; left: 0; background: var(--bg); }
+
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; }
+  .two h2 { font-size: 1.5rem; }
+  .two ul { margin: 12px 0 0; padding-left: 1.2em; color: var(--muted); }
+  .two li { margin: 5px 0; max-width: 56ch; }
+  footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.86rem; max-width: 80ch; }
+
+  .tip {
+    position: fixed; z-index: 20; pointer-events: none; opacity: 0; max-width: 270px;
+    padding: 7px 10px; border-radius: 7px; border: 1px solid var(--line); background: #101112; font-size: 0.84rem; line-height: 1.35;
+  }
+  .tip b { display: block; font-weight: 600; }
+  .tip.on { opacity: 1; }
+
+  @media (max-width: 900px) {
+    .page { padding: 22px 16px 56px; }
+    .top { grid-template-columns: minmax(0, 1fr); }
+    .stage { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .wall { gap: 8px; max-width: var(--wallw); }
+    .card figcaption { flex-wrap: wrap; height: auto; min-height: 34px; row-gap: 0; padding-bottom: 4px; }
+    .tm { display: none; }
+    .nm { font-size: 0.9rem; }
+    .rail { padding-top: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; }
+    .rail .go, .rail .hint { grid-column: 1 / -1; }
+    .keys, .two { grid-template-columns: minmax(0, 1fr); }
+    section.block { margin-top: 48px; }
+  }
+  @media (max-width: 560px) {
+    .rail { grid-template-columns: minmax(0, 1fr); }
+    .snd { width: 26px; height: 26px; margin-left: auto; }
+    .ski { width: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lane-in { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="top">
+    <h1>Just a few skis: one cut, three video models</h1>
+    <p class="dek">Same script, narrator, music, sound effects and captions. Only the picture changes: Happy Wan, Seedance 2.5 and Kling 4.0 each made the move from the bedroom to the storage unit out of the same images. Play them together, then line them up on any beat.</p>
+  </header>
+
+  <section class="stage" aria-label="Side-by-side player">
+    <div class="wall" id="wall"></div>
+    <aside class="rail">
+      <div class="go">
+        <button class="play" id="play" type="button">Play all three</button>
+        <div class="clock">
+          <span class="now"><span id="clock">0.00 s</span><small id="clock-note"></small></span>
+          <span class="steps">
+            <button type="button" id="back" aria-label="Back one frame">&minus;1 frame</button>
+            <button type="button" id="fwd" aria-label="Forward one frame">+1 frame</button>
+          </span>
+        </div>
+      </div>
+      <fieldset class="opt" id="hl"><legend>Headline on screen</legend></fieldset>
+      <fieldset class="opt" id="align"><legend>Line the three up on</legend></fieldset>
+      <p class="hint">Space plays and pauses. The arrow keys step one frame. The speaker above each video picks whose sound you hear.</p>
+    </aside>
+  </section>
+
+  <section class="block" aria-labelledby="tl-h">
+    <h2 id="tl-h">Where each beat lands</h2>
+    <p class="sub">Each row is one model's finished video. The blue bars are what is on screen, the grey bars are the narrator's six sentences, and the dots are the moments the sound is timed to. Drag anywhere to scrub all three.</p>
+    <p class="tl-mode" id="tl-mode" aria-live="polite"></p>
+    <div class="tl" id="tl">
+      <div class="head" id="head"></div>
+    </div>
+    <input class="scrub" id="scrub" type="range" aria-label="Position in the three videos, in seconds">
+    <div class="legend" aria-label="Legend">
+      <span><i class="sw s1"></i>Selfie</span>
+      <span><i class="sw s2"></i>Over the bed</span>
+      <span><i class="sw s3"></i>Mountain</span>
+      <span><i class="sw s4"></i>Down to the unit</span>
+      <span><i class="sw ph"></i>Real photo of the unit</span>
+      <span><i class="sw vo-sw"></i>Narrator sentence</span>
+      <span><i class="sw pin-sw"></i>Timed moment</span>
+    </div>
+    <div class="keys">
+      <div>
+        <h3>The timed moments</h3>
+        <ul>
+          <li><b>skis</b>: the orange skis hit the floor</li>
+          <li><b>music</b>: the music hit, on the snow reveal</li>
+          <li><b>rack</b>: Cole seats the ski in the rack</li>
+          <li><b>logo</b>: the logo lands as the narrator says &ldquo;Vail&rdquo;</li>
+          <li><b>web</b>: the website appears</li>
+        </ul>
+      </div>
+      <div>
+        <h3>The six sentences</h3>
+        <ol id="lines"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="sc-h">
+    <h2 id="sc-h">Scorecard</h2>
+    <p class="sub">Times were read off frame strips of each picture and measured in the finished audio. Headline A, B or C does not change any of them.</p>
+    <div class="scroll">
+      <table class="score">
+        <thead>
+          <tr>
+            <th scope="col"><span class="sr"></span></th>
+            <th scope="col"><span class="ski" style="--c:var(--hw)"></span>Happy Wan</th>
+            <th scope="col"><span class="ski" style="--c:var(--sd)"></span>Seedance 2.5</th>
+            <th scope="col"><span class="ski" style="--c:var(--kl)"></span>Kling 4.0</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="grp"><th colspan="4" scope="colgroup">Timing<small>seconds from the start</small></th></tr>
+          <tr><th scope="row">Orange skis hit the floor</th><td class="n">1.9</td><td class="n">2.1</td><td class="n">1.2</td></tr>
+          <tr><th scope="row">Camera leaves the selfie</th><td class="n">2.1</td><td class="n">2.2</td><td class="n">1.8</td></tr>
+          <tr><th scope="row">Music hit on the snow reveal</th><td class="n">5.2</td><td class="n">5.1</td><td class="n">5.2</td></tr>
+          <tr><th scope="row">Storage roof comes into frame</th><td class="n">7.5</td><td class="n">9.2</td><td class="n">7.0</td></tr>
+          <tr><th scope="row">Ski goes into the rack</th><td class="n">9.5</td><td class="n">10.3</td><td class="n">9.1</td></tr>
+          <tr><th scope="row">Logo lands with &ldquo;Vail&rdquo;</th><td class="n">11.4</td><td class="n">11.3</td><td class="n">10.1</td></tr>
+          <tr><th scope="row">Real photo takes over</th><td class="n">11.5</td><td class="n">11.2</td><td class="n">10.5</td></tr>
+          <tr><th scope="row">Website appears</th><td class="n">13.6</td><td class="n">13.5</td><td class="n">12.3</td></tr>
+          <tr><th scope="row">Final length</th><td class="n">17.1</td><td class="n">17.0</td><td class="n">15.8</td></tr>
+
+          <tr class="grp"><th colspan="4" scope="colgroup">Picture</th></tr>
+          <tr><th scope="row">Opening frame</th><td>Redrawn from the approved selfie</td><td>Redrawn from the approved selfie</td><td>The approved selfie, almost pixel for pixel</td></tr>
+          <tr><th scope="row">Duvet to snow</th><td>Real peaks come through behind the folds while the camera keeps flying</td><td>The fabric turns to snow in place, with the camera almost still</td><td>The folds part and the mountains show behind them</td></tr>
+          <tr><th scope="row">On the mountain</th><td>2.0 s, gliding over the ridge</td><td>4.2 s: climbs to a summit with a snow plume, then empty blue sky</td><td>1.5 s, almost still on the ridge</td></tr>
+          <tr><th scope="row">Down to the unit</th><td>The roof rises in front of the peaks</td><td>Tilts down out of the empty sky</td><td>The roof wipes up from the bottom of the frame</td></tr>
+          <tr><th scope="row">Cole looks at the camera</th><td>From 10.5 s, in the generated video</td><td>Only when the real photo takes over</td><td>At 10.3 s, just as the real photo takes over</td></tr>
+          <tr><th scope="row">Worth a second look</th><td>Brown boots appear on the bed as the camera passes, around 2.4 s</td><td>Nothing flagged in review</td><td>A one-frame colour jump at 3.96 s was graded out; check for any trace</td></tr>
+
+          <tr class="grp"><th colspan="4" scope="colgroup">Making it</th></tr>
+          <tr><th scope="row">How the picture was generated</th><td>One 14 s take from six reference images, plus a 4 s ending clip into the real photo</td><td>One 12 s take from a start image, an end image and four references. Drafted at 480p, then 1080p from that draft</td><td>One 12 s take from a start image, an end image and four references</td></tr>
+          <tr><th scope="row">Higgsfield credits in the cut</th><td><span class="n">72</span> (take 56, ending 16)</td><td><span class="n">228</span> (draft 36, final 192)</td><td><span class="n">45</span></td></tr>
+          <tr><th scope="row">Fixed in the edit</th><td>Every fourth frame was a repeat, so those were removed. Its own ending redrew the unit with the wrong plate number, so a new ending clip lands on the real photo</td><td>Re-framed 2.2% so the take lands on the real photo</td><td>The colour jump at 3.96 s</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="block two">
+    <div>
+      <h2>The same in all nine</h2>
+      <ul>
+        <li>The narrator and her six sentences, from one voice take.</li>
+        <li>The music track: it hits on the snow reveal and again as the logo lands.</li>
+        <li>Sound effects made for each picture, with every impact placed on its frame.</li>
+        <li>Word-by-word captions, the logo, vailairportstorage.com and &ldquo;Rent online in minutes&rdquo;.</li>
+        <li>The ending: every version holds on the real photo of the unit, plate 3021, for its last five to six seconds.</li>
+        <li>Loudness, about &minus;14 LUFS.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>How they were checked</h2>
+      <ul>
+        <li>All nine were watched from start to finish against the script: the six sentences word for word, captions matching the voice, headline readable from the first frame.</li>
+        <li>Impacts and music hits were measured in the finished audio and compared with frame strips of the picture.</li>
+        <li>The unit plate was read at full resolution on the last frame of each picture.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    These are web copies at 1080 &times; 1920 so three can play at once; the full-quality masters stay in the project folder. Jess and Cole are generated characters. The storage unit at the end is a real photo.
+  </footer>
+</main>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+(() => {
+  const FPS = 24;
+  const MODELS = [
+    { id: 'hw', name: 'Happy Wan', color: 'var(--hw)', dur: 17.083,
+      beats: { skis: 1.9, snow: 5.175, rack: 9.5, land: 11.4, web: 13.56 },
+      cuts: [2.1, 5.5, 7.5, 11.458],
+      lines: [[0.1, 3.175], [3.38, 5.19], [5.52, 6.97], [7.65, 9.495], [11.15, 13.19], [13.56, 16.0]] },
+    { id: 'sd', name: 'Seedance 2.5', color: 'var(--sd)', dur: 17.0,
+      beats: { skis: 2.1, snow: 5.1, rack: 10.33, land: 11.325, web: 13.485 },
+      cuts: [2.2, 5.0, 9.2, 11.208],
+      lines: [[0.1, 3.175], [3.3, 5.11], [5.45, 6.9], [7.75, 9.595], [11.075, 13.115], [13.485, 15.925]] },
+    { id: 'kl', name: 'Kling 4.0', color: 'var(--kl)', dur: 15.833,
+      beats: { skis: 1.2, snow: 5.155, rack: 9.14, land: 10.14, web: 12.3 },
+      cuts: [1.75, 5.5, 7.0, 10.542],
+      lines: [[0.1, 3.175], [3.35, 5.16], [5.42, 6.87], [7.3, 9.145], [9.89, 11.93], [12.3, 14.74]] },
+  ];
+  const HEADLINES = {
+    A: 'when he says it’s ‘just a few skis’',
+    B: 'send this to your ‘just a few skis’ person',
+    C: 'POV: ski season moved into your bedroom',
+  };
+  const SCENES = [
+    { k: 's1', n: 'Selfie', d: 'Jess to the camera while Cole stacks gear behind her.' },
+    { k: 's2', n: 'Over the bed', d: 'The camera pushes over the duvet until it has turned to snow.' },
+    { k: 's3', n: 'Mountain', d: 'The snow ridge and the sky, until the storage roof comes into frame.' },
+    { k: 's4', n: 'Down to the unit', d: 'Roof, door and Cole at the rack. Still generated video.' },
+    { k: 'ph', n: 'Real photo', d: 'The real photo of the unit, held to the end.' },
+  ];
+  const BEATS = {
+    skis: { s: 'skis', l: 'The orange skis hit the floor' },
+    snow: { s: 'music', l: 'Music hit on the snow reveal' },
+    rack: { s: 'rack', l: 'Cole seats the ski in the rack' },
+    land: { s: 'logo', l: 'The logo lands with “Vail”' },
+    web: { s: 'web', l: 'The website appears' },
+  };
+  const LINES = [
+    'Jess hasn’t seen her bed since the first snowfall.',
+    'This isn’t a bedroom anymore.',
+    'It’s a mountain range.',
+    'So Cole moved the mountain',
+    'to Vail Airport Storage.',
+    'Right across from the Eagle airport.',
+  ];
+  const ALIGN = [
+    { k: 'start', n: 'The start', note: 'All three start together. Seconds from the start.' },
+    { k: 'skis', n: 'The skis hitting the floor', note: 'Lined up on the skis hitting the floor. Seconds before and after that frame.' },
+    { k: 'snow', n: 'The snow reveal', note: 'Lined up on the music hit on the snow reveal. Seconds before and after it.' },
+    { k: 'land', n: 'The logo landing', note: 'Lined up on the logo landing. Seconds before and after it.' },
+  ];
+  const SPEAKER = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.6 8.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const clamp = (x, a, b) => Math.min(Math.max(x, a), b);
+
+  let headline = 'A', mode = 'start', audible = 'hw', rel = 0, playing = false, last = 0, loadToken = 0, drag = false;
+
+  const anchor = m => (mode === 'start' ? 0 : m.beats[mode]);
+  const span = () => [-Math.max(...MODELS.map(anchor)), Math.max(...MODELS.map(m => m.dur - anchor(m)))];
+  const target = m => anchor(m) + rel;
+  const endOf = m => Math.min(m.dur, isFinite(m.v.duration) && m.v.duration > 0 ? m.v.duration : m.dur);
+  const live = m => { const t = target(m); return t >= 0 && t < endOf(m) - 0.03; };
+
+  /* ---------- wall ---------- */
+  const wall = $('#wall');
+  MODELS.forEach(m => {
+    const card = el('figure', 'card loading');
+    card.style.setProperty('--c', m.color);
+    card.innerHTML =
+      '<figcaption><span class="ski" aria-hidden="true"></span><span class="nm">' + m.name + '</span>' +
+      '<span class="tm">0.00 s</span>' +
+      '<button type="button" class="snd" aria-pressed="false" aria-label="Hear the sound from ' + m.name + '" title="Hear the sound from ' + m.name + '">' + SPEAKER + '</button></figcaption>' +
+      '<div class="frame"><video playsinline preload="auto" muted aria-label="' + m.name + ' version"></video><span class="veil">Loading…</span></div>';
+    wall.append(card);
+    m.card = card; m.v = $('video', card); m.tm = $('.tm', card); m.snd = $('.snd', card); m.veil = $('.veil', card);
+    m.snd.addEventListener('click', () => setAudible(audible === m.id ? null : m.id));
+    m.v.addEventListener('loadeddata', () => card.classList.remove('loading'));
+    m.v.addEventListener('playing', () => card.classList.remove('loading'));
+    m.v.addEventListener('error', () => {
+      card.classList.remove('loading'); card.classList.add('failed');
+      m.veil.textContent = 'This video did not load. Reload the page to try again.';
+    });
+    m.v.addEventListener('click', toggle);
+  });
+
+  function setAudible(id) {
+    audible = id;
+    MODELS.forEach(m => { m.v.muted = m.id !== id; m.snd.setAttribute('aria-pressed', String(m.id === id)); });
+  }
+
+  function load(h, resume) {
+    headline = h;
+    const token = ++loadToken;
+    stopAll();
+    MODELS.forEach(m => {
+      m.card.classList.add('loading'); m.card.classList.remove('failed'); m.veil.textContent = 'Loading…';
+      m.v.poster = 'p/' + m.id + '_' + h + '.jpg';
+      m.v.src = 'v/' + m.id + '_' + h + '.mp4';
+      m.v.load();
+      m.v.addEventListener('loadedmetadata', () => {
+        if (token !== loadToken) return;
+        try { m.v.currentTime = clamp(target(m), 0, endOf(m) - 0.002); } catch (e) {}
+      }, { once: true });
+    });
+    if (resume) {
+      const t0 = performance.now();
+      (function wait() {
+        if (token !== loadToken) return;
+        if (MODELS.every(m => m.v.readyState >= 3) || performance.now() - t0 > 8000) play();
+        else setTimeout(wait, 80);
+      })();
+    }
+  }
+
+  /* ---------- transport ---------- */
+  function seekAll() {
+    MODELS.forEach(m => {
+      const t = clamp(target(m), 0, endOf(m) - 0.002);
+      if (Math.abs(m.v.currentTime - t) > 0.004) { try { m.v.currentTime = t; } catch (e) {} }
+    });
+    draw();
+  }
+  function leader() {
+    return MODELS.find(m => m.id === audible && live(m) && !m.v.paused) || MODELS.find(m => live(m) && !m.v.paused);
+  }
+  function stopAll() {
+    playing = false;
+    MODELS.forEach(m => { m.v.pause(); m.v.playbackRate = 1; });
+    draw();
+  }
+  function pause() {
+    const L = leader();
+    if (L) rel = L.v.currentTime - anchor(L);
+    stopAll();
+    seekAll();
+  }
+  function play() {
+    const [mn, mx] = span();
+    if (rel >= mx - 0.05) rel = mn;
+    seekAll();
+    playing = true; last = performance.now();
+    MODELS.forEach(m => { if (target(m) < endOf(m) - 0.03) m.v.play().catch(() => {}); });
+    draw();
+    requestAnimationFrame(tick);
+  }
+  function toggle() { playing ? pause() : play(); }
+  function step(n) {
+    if (playing) pause();
+    const [mn, mx] = span();
+    rel = clamp(rel + n / FPS, mn, mx);
+    seekAll();
+  }
+  function tick(now) {
+    if (!playing) return;
+    const mx = span()[1];
+    const L = leader();
+    if (L) rel = L.v.currentTime - anchor(L);
+    else rel += (now - last) / 1000;
+    last = now;
+    if (rel >= mx - 0.03) { rel = mx; stopAll(); return; }
+    MODELS.forEach(m => {
+      const v = m.v, t = target(m);
+      if (t < 0) {
+        if (!v.paused) v.pause();
+        if (v.currentTime > 0.004) v.currentTime = 0;
+      } else if (t < endOf(m) - 0.03) {
+        if (v.paused) { v.currentTime = t; v.play().catch(() => {}); }
+        else if (m !== L) {
+          const d = v.currentTime - t;
+          if (Math.abs(d) > 0.3) v.currentTime = t;
+          else v.playbackRate = Math.abs(d) > 0.02 ? (d > 0 ? 0.94 : 1.06) : 1;
+        } else v.playbackRate = 1;
+      }
+    });
+    draw();
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------- controls ---------- */
+  const playBtn = $('#play'), clock = $('#clock'), clockNote = $('#clock-note');
+  playBtn.addEventListener('click', toggle);
+  $('#back').addEventListener('click', () => step(-1));
+  $('#fwd').addEventListener('click', () => step(1));
+
+  const hlBox = $('#hl');
+  Object.keys(HEADLINES).forEach(k => {
+    const lab = el('label', '', '<input type="radio" name="hl" value="' + k + '"' + (k === headline ? ' checked' : '') + '><span class="k">' + k + '</span><span>' + HEADLINES[k] + '</span>');
+    hlBox.append(lab);
+  });
+  hlBox.addEventListener('change', e => { const was = playing; load(e.target.value, was); });
+
+  const alBox = $('#align');
+  ALIGN.forEach(a => {
+    alBox.append(el('label', '', '<input type="radio" name="al" value="' + a.k + '"' + (a.k === mode ? ' checked' : '') + '><span class="dot"></span><span>' + a.n + '</span>'));
+  });
+  alBox.addEventListener('change', e => {
+    const was = playing;
+    if (was) stopAll();
+    mode = e.target.value;
+    const mn = span()[0];
+    rel = mode === 'start' ? 0 : (was ? Math.max(mn, -1) : 0);
+    layout();
+    seekAll();
+    if (was) play();
+  });
+
+  document.addEventListener('keydown', e => {
+    const tag = e.target.tagName;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.code === 'Space' && tag !== 'BUTTON' && tag !== 'INPUT') { e.preventDefault(); toggle(); }
+    else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && tag !== 'INPUT') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); }
+  });
+
+  /* ---------- timeline ---------- */
+  const tl = $('#tl'), head = $('#head'), scrub = $('#scrub'), tip = $('#tip'), tlMode = $('#tl-mode');
+  const f1 = x => x.toFixed(1), f2 = x => x.toFixed(2);
+  MODELS.forEach(m => {
+    const lane = el('div', 'lane');
+    lane.append(el('div', 'lane-h', '<span class="ski" style="--c:' + m.color + '"></span><b>' + m.name + '</b><span class="len">' + f1(m.dur) + ' s</span>'));
+    const inn = el('div', 'lane-in');
+    const scn = el('div', 'scn'), vo = el('div', 'vo');
+    const edges = [0, ...m.cuts, m.dur];
+    SCENES.forEach((s, i) => {
+      const a = edges[i], b = edges[i + 1];
+      const seg = el('div', 'seg ' + s.k, '<span>' + s.n + '</span>');
+      seg.style.left = 'calc(' + (a / m.dur * 100) + '% + 1px)';
+      seg.style.width = 'calc(' + ((b - a) / m.dur * 100) + '% - 2px)';
+      seg.dataset.h = m.name + ': ' + s.n.toLowerCase();
+      seg.dataset.b = f1(a) + ' to ' + f1(b) + ' s (' + f1(b - a) + ' s). ' + s.d;
+      scn.append(seg);
+    });
+    m.lines.forEach(([a, b], i) => {
+      const ln = el('div', 'ln', String(i + 1));
+      ln.style.left = 'calc(' + (a / m.dur * 100) + '% + 1px)';
+      ln.style.width = 'calc(' + ((b - a) / m.dur * 100) + '% - 2px)';
+      ln.dataset.h = m.name + ': sentence ' + (i + 1);
+      ln.dataset.b = '“' + LINES[i] + '” ' + f1(a) + ' to ' + f1(b) + ' s.';
+      vo.append(ln);
+    });
+    inn.append(scn, vo);
+    Object.keys(BEATS).forEach(k => {
+      const x = m.beats[k] / m.dur * 100;
+      const lab = el('span', 'ev', BEATS[k].s); lab.style.left = x + '%';
+      const pin = el('i', 'pin'); pin.style.left = x + '%';
+      pin.dataset.h = m.name + ': ' + f2(m.beats[k]) + ' s';
+      pin.dataset.b = BEATS[k].l + '.';
+      inn.append(lab, pin);
+    });
+    lane.append(inn);
+    tl.insertBefore(lane, head);
+    m.inn = inn;
+  });
+  const axis = el('div', 'axis');
+  tl.insertBefore(axis, head);
+  LINES.forEach(t => $('#lines').append(el('li', '', t)));
+
+  function layout() {
+    const [mn, mx] = span(), S = mx - mn;
+    MODELS.forEach(m => {
+      m.inn.style.left = ((-anchor(m) - mn) / S * 100) + '%';
+      m.inn.style.width = (m.dur / S * 100) + '%';
+    });
+    axis.innerHTML = '';
+    for (let s = Math.ceil(mn); s <= Math.floor(mx); s++) {
+      const x = (s - mn) / S * 100;
+      const t = el('i', s % 2 === 0 ? 'maj' : ''); t.style.left = x + '%'; axis.append(t);
+      if (s % 2 === 0) {
+        const b = el('b', '', mode === 'start' ? (s === 0 ? '0 s' : String(s)) : (s === 0 ? '0' : (s > 0 ? '+' : '−') + Math.abs(s)));
+        b.style.left = x + '%'; axis.append(b);
+      }
+    }
+    scrub.min = mn; scrub.max = mx; scrub.step = 1 / FPS;
+    tlMode.textContent = ALIGN.find(a => a.k === mode).note;
+    draw();
+    fit();
+    setTimeout(fit, 520);
+  }
+  function fit() {
+    tl.querySelectorAll('.seg > span').forEach(s => { s.style.visibility = s.offsetWidth + 10 <= s.parentElement.clientWidth ? '' : 'hidden'; });
+    MODELS.forEach(m => {
+      let right = -1e9;
+      m.inn.querySelectorAll('.ev').forEach(e => {
+        e.style.visibility = '';
+        const r = e.getBoundingClientRect();
+        if (r.left < right + 5) e.style.visibility = 'hidden'; else right = r.right;
+      });
+    });
+  }
+  function draw() {
+    const [mn, mx] = span();
+    head.style.left = ((rel - mn) / (mx - mn) * 100) + '%';
+    scrub.value = rel;
+    if (mode === 'start') { clock.textContent = f2(Math.max(rel, 0)) + ' s'; clockNote.textContent = ''; }
+    else { clock.textContent = (rel < -0.004 ? '−' : '+') + f2(Math.abs(rel)) + ' s'; clockNote.textContent = 'from the beat'; }
+    MODELS.forEach(m => { m.tm.textContent = f2(clamp(target(m), 0, m.dur)) + ' s'; });
+    playBtn.textContent = playing ? 'Pause' : (rel >= mx - 0.05 ? 'Play again' : 'Play all three');
+  }
+
+  function seekTo(e) {
+    const r = tl.getBoundingClientRect(), [mn, mx] = span();
+    rel = mn + clamp((e.clientX - r.left) / r.width, 0, 1) * (mx - mn);
+    seekAll();
+  }
+  function showTip(e) {
+    const t = e.target.closest ? e.target.closest('[data-h]') : null;
+    if (!t || drag) { tip.classList.remove('on'); return; }
+    tip.innerHTML = '';
+    tip.append(el('b', '', t.dataset.h), document.createTextNode(t.dataset.b));
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = clamp(e.clientX + 14, 8, innerWidth - w - 8) + 'px';
+    tip.style.top = (e.clientY - h - 14 < 8 ? e.clientY + 18 : e.clientY - h - 14) + 'px';
+    tip.classList.add('on');
+  }
+  tl.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    drag = true; tl.setPointerCapture(e.pointerId); tip.classList.remove('on'); seekTo(e);
+  });
+  tl.addEventListener('pointermove', e => { if (drag) seekTo(e); else showTip(e); });
+  const endDrag = () => { drag = false; };
+  tl.addEventListener('pointerup', endDrag);
+  tl.addEventListener('pointercancel', endDrag);
+  tl.addEventListener('pointerleave', () => tip.classList.remove('on'));
+  scrub.addEventListener('input', () => { rel = +scrub.value; seekAll(); });
+  scrub.addEventListener('focus', () => tl.classList.add('focus'));
+  scrub.addEventListener('blur', () => tl.classList.remove('focus'));
+  addEventListener('resize', fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+
+  setAudible('hw');
+  layout();
+  load('A', false);
+})();
+</script>
+</body>
+</html>
