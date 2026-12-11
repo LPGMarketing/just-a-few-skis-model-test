@@ -530,7 +530,7 @@
         else if (m !== L) {
           const d = v.currentTime - t;
           if (Math.abs(d) > 0.3) v.currentTime = t;
-          else v.playbackRate = Math.abs(d) > 0.02 ? (d > 0 ? 0.94 : 1.06) : 1;
+          else v.playbackRate = Math.abs(d) > 0.008 ? (d > 0 ? 0.95 : 1.05) : 1;   /* nudge back inside a third of a frame */
         } else v.playbackRate = 1;
       }
     });
