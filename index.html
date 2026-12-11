@@ -475,6 +475,13 @@
     });
     draw();
   }
+  function start(m) {
+    m.tried = performance.now();
+    const p = m.v.play();
+    if (p && p.catch) p.catch(err => {
+      if (err && err.name === 'NotAllowedError' && !m.v.muted) { setAudible(null); m.v.play().catch(() => {}); }
+    });
+  }
   function leader() {
     return MODELS.find(m => m.id === audible && live(m) && !m.v.paused) || MODELS.find(m => live(m) && !m.v.paused);
   }
@@ -494,7 +501,7 @@
     if (rel >= mx - 0.05) rel = mn;
     seekAll();
     playing = true; last = performance.now();
-    MODELS.forEach(m => { if (target(m) < endOf(m) - 0.03) m.v.play().catch(() => {}); });
+    MODELS.forEach(m => { if (target(m) < endOf(m) - 0.03) start(m); });
     draw();
     requestAnimationFrame(tick);
   }
@@ -519,7 +526,7 @@
         if (!v.paused) v.pause();
         if (v.currentTime > 0.004) v.currentTime = 0;
       } else if (t < endOf(m) - 0.03) {
-        if (v.paused) { v.currentTime = t; v.play().catch(() => {}); }
+        if (v.paused) { if (now - (m.tried || 0) > 400) { v.currentTime = t; start(m); } }
         else if (m !== L) {
           const d = v.currentTime - t;
           if (Math.abs(d) > 0.3) v.currentTime = t;
